@@ -26,12 +26,48 @@ PRICE_DOWN_MAX = 100_000    # 한 라운드 최대 하락 금액
 PRICE_STEP = 1_000          # 가격 변동 단위
 MIN_RISING_STOCKS = 2       # 한 라운드에 오르는 종목 최소 개수
 MIN_FALLING_STOCKS = 2      # 한 라운드에 내리는 종목 최소 개수
-ROUND_SECONDS = 300         # 매매 시간(5분)
+ROUND_SECONDS = 300         # 매매 시간(5분) - 라운드가 시작되면 바로 흐릅니다
 MINIGAME_CHANCE = 0.3       # 라운드 사이 미니게임 확률
 MINIGAME_FORCE_AFTER = 4    # 4번 연속 안 나오면 5번째에는 반드시 발생
 FALSE_HINT_RATE = 0.1       # 힌트가 거짓일 확률
 POLL_SECONDS = 2            # 화면 자동 새로고침 주기
 SNS_REPLY_COUNT = 3         # SNS 댓글 개수
+BONUS_SHARES = 3            # 베네핏: 랜덤 주식 몇 주
+BONUS_CASH_MIN = 100_000    # 베네핏: 현금 최소 금액
+BONUS_CASH_MAX = 150_000    # 베네핏: 현금 최대 금액
+HINT_PRICE = 0              # 힌트 베네핏 가격 (10만 원을 내고 받게 하려면 100_000)
+
+# 베네핏 종류 (진행자는 4가지 모두 줄 수 있어요)
+BENEFITS = {
+    "stock": f"📦 랜덤 주식 {BONUS_SHARES}주 받기",
+    "hint": "💡 다음 라운드 힌트 받기",
+    "cash": f"💰 {BONUS_CASH_MIN:,}~{BONUS_CASH_MAX:,}원 받기",
+    "truth": "🔍 다음 라운드 진위 여부 확인하기",
+}
+MINIGAME_BENEFITS = ["stock", "hint", "cash"]   # 미니게임 정답 시 이 중 하나를 랜덤 지급
+
+# 미니게임 문제 (answer 는 정답 번호 1~4). 문제를 추가하려면 같은 모양으로 한 줄 더 넣으세요.
+QUIZZES = [
+    {"q": "마구마구의 뜻은 무엇일까?",
+     "options": ["마케팅을 마구마구 연구하자!", "마케팅을 마구마구 탐구하자!",
+                 "마케팅을 마구마구 알아보자!", "마케팅을 마구마구 사랑하자!"], "answer": 2},
+    {"q": "마구마구 동아리 첫 날은 언제였을까?",
+     "options": ["3월 20일", "3월 25일", "3월 27일", "3월 29일"], "answer": 3},
+    {"q": "권보아는 초등학교 1학년 때 몇 반일까?",
+     "options": ["1반", "2반", "3반", "4반"], "answer": 1},
+    {"q": "박지혜쌤 전담 과목은 무엇일까?",
+     "options": ["윤리", "경제", "지리", "법"], "answer": 4},
+    {"q": "손아리의 생일은 언제일까?",
+     "options": ["1월 11일", "3월 25일", "6월 6일", "11월 16일"], "answer": 1},
+    {"q": "권보아가 지금 제일 좋아하는 아이돌은 누구일까?",
+     "options": ["투어스", "엔믹스", "엔팀", "에이티즈"], "answer": 1},
+    {"q": "손아리가 좋아하는 장르는 무엇일까?",
+     "options": ["코미디", "로맨스", "스릴러", "액션"], "answer": 4},
+    {"q": "제1차 세계대전의 직접적인 원인이 된 사건은 무엇일까?",
+     "options": ["타이타닉호 침몰", "사라예보 사건", "진주만 공습", "베를린 장벽 건설"], "answer": 2},
+    {"q": "대한민국 대법원장의 임기는 몇 년일까?",
+     "options": ["4년", "5년", "6년", "7년"], "answer": 3},
+]
 
 # 종목 이름은 여기서만 바꾸면 됩니다
 STOCKS = {
@@ -79,9 +115,9 @@ def sns(platform, title, body, effects, true_reason, fake_reason, replies):
     return s
 
 
-# 시나리오 (헤드라인 10 / 특보 6 / SNS 12)
+# 시나리오 (헤드라인 20 / 특보 20 / SNS 20)
 SCENARIOS = [
-    # ── [헤드라인: 단일 산업 6종] ──
+    # ── [헤드라인: 단일 산업] ──
     sc("headline", "정부, 대규모 선박 수주 확정 발표… 조선업계 3년 치 일감 확보",
        "국내 주요 조선사들이 해외 대형 해운사와 총 20조 원 규모의 선박 건조 계약을 체결한 것으로 공식 확인됐다. 업계에 따르면 이번 계약에는 국제해사기구(IMO)의 환경 규제 강화에 발맞춘 친환경 액화천연가스(LNG) 추진선과 초대형 컨테이너선 등이 대거 포함됐으며, 향후 수년에 걸쳐 순차적으로 건조와 인도가 진행될 예정이다.\n\n"
        "조선업계는 이번 대규모 수주가 장기적인 도크 일감 확보는 물론 생산시설 가동률 극대화와 선가 상승으로 이어질 수 있다는 점에서 의미가 매우 크다고 평가하고 있다. 특히 고부가가치 선박 위주의 선별 수주 전략이 본격적으로 결실을 맺으면서 하반기 이후 영업이익률이 뚜렷한 개선세를 보일 것이라는 전망이 우세하다.\n\n"
@@ -119,7 +155,7 @@ SCENARIOS = [
        {"ent": +1}, "빌보드 1위 소식에 엔터 기업 가치가 올랐습니다.",
        "집계 오류가 확인되어 호재가 사라졌습니다."),
 
-    # ── [헤드라인: 복합 산업 4종] ──
+    # ── [헤드라인: 복합 산업] ──
     sc("headline", "친환경 선박 특수에 특수강판·소재 주문까지 동반 급증… 낙수효과 본격화",
        "전 세계 주요 해운사들의 친환경 선박 교체 수요가 본격화되면서 국내 조선업계의 도크가 이미 3년 치 이상의 일감으로 가득 찼다. 이에 따라 선박 건조에 필수적으로 투입되는 고강도 후판과 친환경 연료 탱크용 극저온 특수 소재를 공급하는 국내 철강·화학 재료 기업들의 공장 가동률 역시 덩달아 역대 최고치를 기록하고 있다.\n\n"
        "업계에서는 조선업의 대규모 수주 호황이 후방 소재 산업의 장기 단가 계약과 출하량 증가로 이어지는 전형적인 산업 간 낙수효과가 뚜렷하게 나타나고 있다고 분석한다. 원자재 가격 안정세 속에서 제품 판매 단가 협상까지 유리하게 마무리되면서 조선사와 소재 기업 모두 수익성이 크게 개선될 전망이다.\n\n"
@@ -145,7 +181,69 @@ SCENARIOS = [
        {"ship": -1, "mat": +1}, "물류 불안에 조선주는 내리고 공급망 수혜로 재료주는 올랐습니다.",
        "협상 타결 소식에 조선주는 반등하고 재료주는 차익 매물이 나왔습니다."),
 
-    # ── [특보: 1~2줄의 짧고 긴급한 속보 6종] ──
+    # ── [헤드라인: 추가 10종] ──
+    sc("headline", "해외 선주들, 선박 발주 줄줄이 연기… 조선업계 수주 절벽 우려",
+       "글로벌 해상 물동량 증가세가 꺾이면서 해외 주요 선주사들이 예정했던 신규 선박 발주를 잇따라 미루고 있는 것으로 확인됐다. 해운 운임이 하락하자 선사들이 현금 확보를 우선하며 대형 투자를 보류한 영향이다.\n\n"
+       "국내 조선업계는 당장은 기존 일감으로 도크를 채울 수 있지만, 신규 계약 공백이 길어질 경우 2~3년 뒤 가동률이 떨어지고 저가 수주 경쟁이 다시 시작될 수 있다고 우려한다. 협력업체의 인력 운용에도 부담이 커질 전망이다.\n\n"
+       "다만 노후 선박 교체와 환경 규제 대응 수요는 여전히 남아 있어 발주가 취소가 아닌 지연에 그칠 것이라는 반론도 있다. 시장에서는 다음 분기 수주 실적을 분수령으로 보고 있다.",
+       {"ship": -1}, "발주 연기가 이어지며 조선업 수주 공백 우려가 커졌습니다.",
+       "미뤄졌던 계약이 한꺼번에 체결되며 조선주가 올랐습니다."),
+    sc("headline", "범용 메모리 가격 급락… 반도체 업계 재고 부담 확대",
+       "스마트폰과 PC 판매 부진이 이어지면서 범용 메모리 반도체의 거래 가격이 큰 폭으로 떨어졌다. 고객사들이 이미 쌓아둔 재고를 먼저 사용하면서 신규 주문이 눈에 띄게 줄어든 것으로 전해졌다.\n\n"
+       "업계에서는 가격 하락이 이어질 경우 재고 평가 손실과 가동률 조정이 불가피할 것으로 보고 있다. 막대한 설비 투자를 진행해 온 기업일수록 고정비 부담이 커져 영업이익 감소 폭이 확대될 수 있다.\n\n"
+       "다만 AI 서버용 고성능 메모리 수요는 비교적 견조해 제품 구성에 따라 기업별 명암이 갈릴 전망이다. 증권가에서는 재고 조정이 언제 마무리되는지가 관건이라고 분석했다.",
+       {"chip": -1}, "메모리 가격 하락과 재고 증가로 반도체주가 약세를 보였습니다.",
+       "감산 효과로 메모리 가격이 빠르게 반등해 반도체주가 올랐습니다."),
+    sc("headline", "국산 전기차 해외 판매 사상 최대… 완성차 업계 실적 청신호",
+       "국내 완성차 업체들의 전기차 해외 판매량이 분기 기준 사상 최대를 기록했다. 주행거리를 늘리고 가격대를 다양화한 신모델이 유럽과 동남아 시장에서 좋은 반응을 얻은 결과다.\n\n"
+       "판매 증가와 함께 고급 트림 비중이 높아지면서 대당 수익성도 개선된 것으로 나타났다. 업계는 현지 생산 확대와 충전 서비스 제휴를 통해 점유율을 더 끌어올린다는 계획이다.\n\n"
+       "다만 주요국의 보조금 정책 변화와 해외 업체의 저가 공세는 변수로 남아 있다. 시장에서는 이번 실적이 일시적 효과인지 추세인지 확인이 필요하다는 의견도 나온다.",
+       {"car": +1}, "전기차 해외 판매 호조로 자동차 실적 기대가 커졌습니다.",
+       "보조금 축소 발표로 판매 전망이 꺾이며 자동차주가 내렸습니다."),
+    sc("headline", "부동산 개발 대출 부실 확대… 금융권 충당금 비상",
+       "부동산 경기 침체가 길어지면서 금융권이 내준 개발 사업 대출의 연체율이 빠르게 오르고 있다. 분양이 지연된 사업장이 늘어나며 원금 회수에 어려움을 겪는 금융회사가 속출하는 상황이다.\n\n"
+       "금융당국은 부실 우려 사업장에 대한 점검을 강화하고 손실에 대비한 충당금을 추가로 쌓도록 요청했다. 충당금이 늘면 당기순이익이 줄고 배당 여력도 축소될 수밖에 없다.\n\n"
+       "다만 대형 금융사는 자본 여력이 충분해 충격이 제한적일 것이라는 평가도 있다. 시장에서는 중소형 금융사를 중심으로 위험이 번질지 주시하고 있다.",
+       {"fin": -1}, "대출 부실과 충당금 부담으로 금융주가 내렸습니다.",
+       "정부의 지원책 발표로 부실 우려가 줄며 금융주가 올랐습니다."),
+    sc("headline", "정부, 핵심 소재 국산화에 대규모 지원 확정",
+       "정부가 해외 의존도가 높은 산업용 핵심 소재를 국산화하기 위해 연구개발비와 세제 혜택을 포함한 대규모 지원 방안을 확정했다. 배터리·반도체·항공 분야에 쓰이는 특수 소재가 우선 지원 대상이다.\n\n"
+       "지원이 본격화되면 국내 재료 기업들은 설비 투자 부담을 덜고 안정적인 납품처를 확보할 수 있을 것으로 기대된다. 수입 대체 효과가 커지면 장기적인 매출 성장도 가능하다는 분석이다.\n\n"
+       "다만 연구 성과가 실제 양산으로 이어지기까지는 시간이 걸린다. 전문가들은 기업별 기술력과 지원 대상 선정 여부를 따져봐야 한다고 조언했다.",
+       {"mat": +1}, "국산화 지원 정책에 재료산업 성장 기대가 커졌습니다.",
+       "지원 예산이 대폭 삭감되며 재료주에 실망 매물이 나왔습니다."),
+    sc("headline", "주요 시장, 해외 콘텐츠 유통 규제 강화… K-콘텐츠 업계 타격 우려",
+       "국내 엔터테인먼트 기업의 주요 수출 시장 한 곳이 자국 문화 산업 보호를 이유로 해외 드라마와 음악의 유통 비율을 제한하는 규제를 도입하기로 했다. 공연 허가 절차도 한층 까다로워질 전망이다.\n\n"
+       "해당 시장의 매출 비중이 높은 기획사와 제작사는 콘텐츠 수출액 감소와 예정된 투어 일정 조정이 불가피할 수 있다. 광고와 굿즈 판매에도 영향이 번질 것이라는 우려가 나온다.\n\n"
+       "다만 업계는 온라인 플랫폼을 통한 우회 소비와 다른 지역 시장 확대로 충격을 줄일 수 있다고 보고 있다. 시행 세칙에 따라 영향의 크기는 달라질 수 있다.",
+       {"ent": -1}, "해외 규제 강화로 콘텐츠 수출 전망이 어두워졌습니다.",
+       "규제 대상에서 국내 콘텐츠가 제외되며 엔터주가 올랐습니다."),
+    sc("headline", "원·달러 환율 급등… 조선·자동차 수출 기업 환차익 기대",
+       "원·달러 환율이 가파르게 오르면서 달러로 대금을 받는 수출 업종에 관심이 쏠리고 있다. 선박 대금을 달러로 받는 조선사와 해외 판매 비중이 높은 완성차 업체가 대표적인 수혜 업종으로 꼽힌다.\n\n"
+       "환율이 높게 유지되면 같은 달러 매출도 원화로 환산할 때 금액이 커져 영업이익이 늘어날 수 있다. 해외 시장에서 가격 경쟁력이 높아지는 효과도 기대된다.\n\n"
+       "다만 수입 원자재와 부품 가격도 함께 오르고, 환율 위험을 미리 막아 둔 기업은 이익 증가가 제한될 수 있다. 전문가들은 환율 흐름의 지속 여부를 확인해야 한다고 말했다.",
+       {"ship": +1, "car": +1}, "환율 상승 효과로 조선과 자동차 수출 기업이 올랐습니다.",
+       "환율이 급락세로 돌아서며 두 업종 모두 내렸습니다."),
+    sc("headline", "글로벌 빅테크, AI 데이터센터 투자 축소… 반도체·전력 소재 수요 둔화",
+       "글로벌 빅테크 기업들이 수익성 점검을 이유로 AI 데이터센터 건설 계획을 축소하거나 연기하기로 했다. 서버용 반도체와 전력 설비에 들어가는 구리·특수강 주문 전망도 함께 낮아졌다.\n\n"
+       "그동안 AI 투자 확대를 전제로 설비를 늘려온 반도체 기업과 소재 기업들은 공급 과잉 부담을 안게 될 수 있다. 증권가에서는 두 업종의 실적 전망치를 낮추는 보고서가 이어지고 있다.\n\n"
+       "다만 장기적인 AI 수요 증가 흐름은 유효하다는 분석도 있다. 실제 주문 감소 폭과 기간이 주가의 방향을 가를 것으로 보인다.",
+       {"chip": -1, "mat": -1}, "AI 투자 축소로 반도체와 재료 업종이 함께 내렸습니다.",
+       "빅테크가 투자 확대를 다시 선언하며 두 업종 모두 올랐습니다."),
+    sc("headline", "금융권·기획사 손잡았다… 팬덤 금융상품 열풍",
+       "시중 은행들이 인기 기획사와 손잡고 출시한 팬덤 전용 적금과 카드가 가입 첫 주부터 큰 인기를 끌고 있다. 저축 실적에 따라 공연 응모권과 한정 굿즈를 주는 방식이다.\n\n"
+       "은행은 젊은 고객을 대거 확보해 예금과 결제 수수료를 늘릴 수 있고, 기획사는 제휴 수익과 팬 결제 확대를 기대할 수 있다. 업계에서는 두 산업의 협업이 새로운 수익 모델이 될 것으로 평가한다.\n\n"
+       "다만 혜택 비용이 과도할 경우 실제 이익은 크지 않을 수 있다. 가입 열기가 얼마나 지속될지도 지켜봐야 한다.",
+       {"ent": +1, "fin": +1}, "팬덤 금융상품 흥행으로 엔터와 금융 업종이 함께 올랐습니다.",
+       "과장 광고 논란으로 상품 판매가 중단되며 두 업종이 내렸습니다."),
+    sc("headline", "국제 유가 폭등… 해양 플랜트 발주 기대 속 자동차 판매 위축",
+       "산유국의 감산 결정으로 국제 유가가 단기간에 크게 치솟았다. 유가가 오르면 해저 원유를 캐는 해양 설비의 사업성이 좋아져 조선사의 플랜트 발주가 늘어날 수 있다.\n\n"
+       "반면 자동차 업계는 기름값 부담에 소비자들이 차량 구매를 미루면서 판매가 줄어들 것을 걱정하고 있다. 특히 연비가 낮은 대형 차종의 타격이 클 것으로 예상된다.\n\n"
+       "다만 고유가가 오래가지 않으면 발주로 이어지기 어렵고, 전기차 수요가 늘어 자동차 업종의 충격을 일부 상쇄할 수 있다는 분석도 나온다.",
+       {"ship": +1, "car": -1}, "유가 상승으로 조선주는 오르고 자동차주는 내렸습니다.",
+       "유가가 곧바로 안정되며 조선주는 내리고 자동차주는 올랐습니다."),
+
+    # ── [특보: 1~2줄의 짧고 긴급한 속보 20종] ──
     sc("special", "[특보] 반도체 공장 대규모 정전 사고 발생… 생산 라인 긴급 중단",
        "국내 핵심 반도체 생산 단지에서 정전 사고가 발생해 주요 웨이퍼 공정 라인 가동이 전면 중단됐습니다. 복구 지연 시 출하 차질이 불가피할 전망입니다.",
        {"chip": -1}, "생산 차질 우려로 반도체주가 하락했습니다.",
@@ -170,8 +268,64 @@ SCENARIOS = [
        "국내 재료 전문 기업이 전고체 배터리의 화재 위험을 없앤 차세대 핵심 소재 원천 특허를 세계 최초로 취득했다고 긴급 공시했습니다.",
        {"mat": +1}, "신소재 기대감에 재료주가 올랐습니다.",
        "특허 분쟁 소식이 나오며 기대가 사라졌습니다."),
+    sc("special", "[특보] 국산 AI 반도체, 해외 대형 고객사 납품 승인 획득",
+       "국내 반도체 기업의 AI 전용 칩이 해외 대형 고객사의 품질 검증을 통과해 곧 대량 납품이 시작될 것이라는 속보입니다.",
+       {"chip": +1}, "납품 승인으로 반도체주가 급등했습니다.",
+       "추가 검증이 필요한 것으로 드러나 반도체주가 내렸습니다."),
+    sc("special", "[찌라시] 반도체 핵심 장비 반입 중단설… 신규 라인 멈추나",
+       "해외 장비업체가 수출 규제 때문에 핵심 장비 공급을 멈출 수 있다는 소문이 업계에 돌고 있습니다.",
+       {"chip": -1}, "장비 수급 차질이 확인되며 반도체주가 내렸습니다.",
+       "장비가 정상 반입되는 것으로 확인되어 반도체주가 올랐습니다."),
+    sc("special", "[특보] 국내 조선사, 초대형 LNG 운반선 12척 한 번에 수주",
+       "국내 조선사가 해외 에너지 기업으로부터 초대형 LNG 운반선 12척을 일괄 수주했다는 긴급 공시가 나왔습니다.",
+       {"ship": +1}, "초대형 수주 공시에 조선주가 올랐습니다.",
+       "계약이 구속력 없는 의향서로 밝혀져 조선주가 내렸습니다."),
+    sc("special", "[특보] 조선소 대형 크레인 사고 발생… 작업 전면 중지 명령",
+       "한 대형 조선소에서 크레인 사고가 발생해 당국이 안전 점검이 끝날 때까지 작업 중지를 명령했습니다.",
+       {"ship": -1}, "작업 중지 장기화 우려에 조선주가 내렸습니다.",
+       "점검이 빠르게 끝나 작업이 재개되며 조선주가 올랐습니다."),
+    sc("special", "[특보] 인기 차종 30만 대 긴급 리콜 검토",
+       "국내 인기 차종에서 화재 위험이 발견돼 당국과 제조사가 대규모 리콜을 검토 중입니다.",
+       {"car": -1}, "리콜 비용 부담에 자동차주가 내렸습니다.",
+       "간단한 무상 점검으로 끝나 안도 매수에 자동차주가 올랐습니다."),
+    sc("special", "[특보] 국산 신차, 해외 충돌 안전 평가 최고 등급 획득",
+       "국내 완성차 업체의 신형 SUV가 해외 안전 평가에서 최고 등급을 받으며 현지 주문이 늘 것으로 기대됩니다.",
+       {"car": +1}, "안전성 호평에 자동차주가 올랐습니다.",
+       "일부 항목 재평가 소식에 자동차주가 내렸습니다."),
+    sc("special", "[특보] 인기 아이돌 월드투어 전 회차 1분 만에 매진",
+       "국내 정상급 아이돌 그룹의 월드투어 티켓이 예매 시작 1분 만에 모두 팔려 추가 공연이 검토되고 있습니다.",
+       {"ent": +1}, "투어 매진과 추가 공연 기대에 엔터주가 올랐습니다.",
+       "예매 시스템 오류였던 것으로 드러나 엔터주가 내렸습니다."),
+    sc("special", "[찌라시] 간판 그룹 멤버 전원 소속사 계약 해지설",
+       "대형 기획사의 간판 그룹이 재계약을 거부하고 소속사를 떠날 것이라는 소문이 빠르게 퍼지고 있습니다.",
+       {"ent": -1}, "핵심 가수 이탈 우려에 엔터주가 내렸습니다.",
+       "전원 재계약이 발표되며 엔터주가 올랐습니다."),
+    sc("special", "[특보] 주요 금융지주, 역대 최대 배당 및 자사주 소각 발표",
+       "국내 주요 금융지주가 역대 최대 규모의 배당과 자사주 소각 계획을 긴급 공시했습니다.",
+       {"fin": +1}, "주주환원 확대에 금융주가 올랐습니다.",
+       "당국의 제동으로 배당 계획이 축소되며 금융주가 내렸습니다."),
+    sc("special", "[특보] 대형 은행 전산망 마비… 입출금 전면 중단",
+       "한 대형 은행의 전산 시스템에 장애가 발생해 이체와 결제가 모두 멈췄습니다. 해킹 가능성도 조사 중입니다.",
+       {"fin": -1}, "보안 사고 우려에 금융주가 내렸습니다.",
+       "단순 점검 오류로 금세 복구되어 금융주가 올랐습니다."),
+    sc("special", "[특보] 석유화학 단지 화재… 주요 공장 가동 중단",
+       "국내 대표 석유화학 단지에서 큰 화재가 발생해 여러 소재 생산 라인이 멈췄습니다.",
+       {"mat": -1}, "생산 중단 피해로 재료주가 내렸습니다.",
+       "피해가 창고에 그친 것으로 확인되어 재료주가 올랐습니다."),
+    sc("special", "[찌라시] 국내 기업이 해외 대형 리튬 광산 개발권 따냈다?",
+       "국내 소재 기업이 해외의 대규모 리튬 광산 개발권을 확보했다는 소문이 증권가에 돌고 있습니다.",
+       {"mat": +1}, "원료 확보 기대에 재료주가 올랐습니다.",
+       "협상이 무산된 것으로 알려져 재료주가 내렸습니다."),
+    sc("special", "[특보] 차량용 반도체 생산국 지진… 완성차 공장 멈출 위기",
+       "차량용 반도체 주요 생산 지역에 강한 지진이 발생해 공급이 끊길 수 있다는 속보입니다.",
+       {"car": -1, "chip": -1}, "부품 공급 차질로 자동차와 반도체주가 내렸습니다.",
+       "생산시설 피해가 없는 것으로 확인되어 두 업종이 올랐습니다."),
+    sc("special", "[특보] 정부, 수출 금융 대규모 지원… 조선업 보증 한도 확대",
+       "정부가 조선사의 선수금 보증 한도를 크게 늘리고 참여 은행에 수수료 수익을 보장하는 방안을 발표했습니다.",
+       {"ship": +1, "fin": +1}, "보증 확대로 조선과 금융 업종이 함께 올랐습니다.",
+       "세부 협의가 무산되며 조선과 금융 업종이 내렸습니다."),
 
-    # ── [SNS 12종: 플랫폼·말투·댓글 분위기가 전부 다릅니다] ──
+    # ── [SNS 20종: 플랫폼·말투·댓글 분위기가 전부 다릅니다] ──
     sns("주식 오픈채팅방", "[캡처] 조선소 다니는 친구가 단톡방에 올린 사진",
         "도크가 꽉 차서 야간 근무까지 늘렸다는데... 이거 수주 터진 거 아니냐?",
         {"ship": +1}, "수주 호조설이 사실로 확인되며 조선주가 올랐습니다.",
@@ -304,6 +458,94 @@ SCENARIOS = [
          ("joke", "나도 계좌 개설해서 이 파도에 기여 중 ㅋㅋ"),
          ("ask", "이 분위기가 얼마나 갈까요?"),
          ("info", "거래대금은 결국 시장 분위기 따라 빠르게 식음")]),
+    sns("조선소 협력업체 밴드", "이번 달부터 잔업이 싹 사라졌어요",
+        "원청에서 다음 물량 일정이 안 내려온다네요. 다른 업체도 비슷한가요?",
+        {"ship": -1}, "일감 감소가 확인되며 조선주가 내렸습니다.",
+        "공정 순서 조정일 뿐이었고 새 물량이 들어와 조선주가 올랐습니다.",
+        [("pro", "저희도 다음 달 일정표가 비어 있어요"),
+         ("pro", "잔업 끊기는 게 제일 먼저 오는 신호임"),
+         ("con", "공정 사이에 잠깐 비는 시기가 원래 있어요"),
+         ("con", "업체 하나 사정으로 전체를 판단하긴 이르죠"),
+         ("joke", "강제 워라밸 시작인가요"),
+         ("ask", "원청 공식 공지는 없었나요?"),
+         ("info", "지난번에는 2주 뒤에 물량이 몰려 내려왔어요")]),
+    sns("IT 커뮤니티", "장비업체 다니는데 반도체 쪽 발주가 갑자기 멈춤",
+        "설치 일정이 전부 '추후 협의'로 바뀌었다. 투자 줄이는 건가?",
+        {"chip": -1}, "설비 투자 축소가 확인되며 반도체주가 내렸습니다.",
+        "설계 변경에 따른 일시 연기로 밝혀져 반도체주가 올랐습니다.",
+        [("pro", "우리도 납기 밀어 달라는 연락 받음"),
+         ("pro", "투자 줄이면 업황 안 좋게 본다는 뜻이지"),
+         ("con", "차세대 장비로 바꾸려는 걸 수도 있음"),
+         ("con", "업체 한 곳 얘기로는 모름"),
+         ("joke", "추후 협의는 영원히 안 한다는 뜻 아니냐"),
+         ("ask", "어느 라인 얘기인지 아는 분?"),
+         ("info", "작년에도 연기됐다가 분기 말에 한 번에 진행됨")]),
+    sns("사진 공유 SNS", "수출항에 국산차가 끝도 없이 줄 서 있음",
+        "주차장이 모자라 임시 부지까지 꽉 찼다는 사진. 선적 대기라는데?",
+        {"car": +1}, "수출 물량 증가가 확인되며 자동차주가 올랐습니다.",
+        "팔리지 않은 재고였던 것으로 드러나 자동차주가 내렸습니다.",
+        [("pro", "저 정도면 주문 밀린 거지"),
+         ("pro", "항구 근처 사는데 요즘 탁송차 진짜 많이 다님"),
+         ("con", "안 팔려서 쌓인 재고일 수도 있잖아"),
+         ("con", "몇 년 전 사진 재탕 아님?"),
+         ("joke", "저기서 한 대쯤 없어져도 모르겠다"),
+         ("ask", "선적 대기인지 재고인지 어떻게 구분해?"),
+         ("info", "배가 부족해서 선적이 밀릴 때도 저렇게 보임")]),
+    sns("해외 팬 커뮤니티 번역글", "신곡 챌린지가 해외에서 터졌다",
+        "해외 유명인들까지 따라 추면서 관련 영상이 하루 만에 10만 개를 넘었다는 번역글.",
+        {"ent": +1}, "챌린지 인기가 음원 매출로 이어져 엔터주가 올랐습니다.",
+        "화제성에 비해 매출 효과가 작아 실망 매물로 엔터주가 내렸습니다.",
+        [("pro", "내 해외 친구도 이 챌린지 올림"),
+         ("pro", "챌린지 뜨면 음원 순위 바로 따라옴"),
+         ("con", "영상 수랑 돈 버는 건 별개지"),
+         ("con", "번역글이 좀 부풀린 것 같은데"),
+         ("joke", "우리 할머니도 추시면 그때 매수함"),
+         ("ask", "음원 차트 순위도 올랐어?"),
+         ("info", "유행 챌린지는 보통 2주면 식더라")]),
+    sns("맘카페 자유게시판", "은행 특판 적금 줄이 오픈 전부터 길어요",
+        "아침부터 번호표가 동났대요. 앱도 대기 인원이 몇만 명이라네요.",
+        {"fin": +1}, "고객과 예금이 크게 늘며 금융주가 올랐습니다.",
+        "높은 이자 비용 부담이 부각되며 금융주가 내렸습니다.",
+        [("pro", "저도 앱 대기하다 겨우 가입했어요"),
+         ("pro", "고객 저만큼 모으면 은행은 좋은 거 아닌가요"),
+         ("con", "이자 많이 주면 은행은 손해일 수도 있어요"),
+         ("con", "한도가 작아서 실적에는 영향 없을 듯"),
+         ("joke", "적금 줄 서느라 점심값이 더 나갔어요"),
+         ("ask", "이거 언제까지 판매해요?"),
+         ("info", "지난 특판은 하루 만에 마감되고 끝이었어요")]),
+    sns("화물기사 단톡방", "화학 공장 출하 물량이 반으로 줄었다",
+        "평소 줄 서던 상차장이 텅 비었다는 얘기. 공장 감산 들어간 거 아니냐고.",
+        {"mat": -1}, "감산이 사실로 확인되며 재료주가 내렸습니다.",
+        "정기 보수 기간이었던 것으로 밝혀져 재료주가 올랐습니다.",
+        [("pro", "나도 이번 주 배차 확 줄었음"),
+         ("pro", "상차장이 비면 진짜 안 팔리는 거임"),
+         ("con", "정기 보수 기간이면 원래 그래"),
+         ("con", "다른 공장은 바쁘던데?"),
+         ("joke", "덕분에 낮잠 시간은 늘었다"),
+         ("ask", "어느 단지 얘기야?"),
+         ("info", "작년 이맘때도 보수하느라 열흘 쉬었음")]),
+    sns("전기차 동호회", "차 회사가 소재 업체랑 배터리 비밀 계약했대",
+        "가벼운 신소재랑 새 배터리 재료를 묶어서 장기 계약한다는 글이 올라옴.",
+        {"car": +1, "mat": +1}, "장기 계약이 발표되며 자동차와 재료 업종이 올랐습니다.",
+        "계약설이 부인되며 자동차와 재료 업종이 내렸습니다.",
+        [("pro", "요즘 두 회사 임원들이 자주 만난다던데"),
+         ("pro", "차가 가벼워지면 주행거리 늘어나니 말 됨"),
+         ("con", "비밀 계약을 동호회가 어떻게 알아"),
+         ("con", "업무협약은 실제 매출이랑 거리가 있음"),
+         ("joke", "비밀인데 회원 3만 명이 다 아네"),
+         ("ask", "어느 소재 업체인지 힌트 좀"),
+         ("info", "작년에도 협약설 돌았는데 검토 단계에서 끝남")]),
+    sns("드라마 실시간 채팅방", "이 드라마 제작비를 은행이 댔는데 대박 조짐",
+        "첫 방송부터 해외 플랫폼 상위권. 투자한 금융사도 같이 웃겠다는 반응.",
+        {"ent": +1, "fin": +1}, "드라마 흥행 수익이 확인되며 엔터와 금융 업종이 올랐습니다.",
+        "뒷심 부족으로 시청률이 급락해 엔터와 금융 업종이 내렸습니다.",
+        [("pro", "해외 순위 진짜 높더라"),
+         ("pro", "흥행하면 제작사랑 투자사 둘 다 이득이지"),
+         ("con", "첫 회 반응만으로는 모름"),
+         ("con", "은행 전체 실적에서 드라마 투자는 티끌임"),
+         ("joke", "내가 본 드라마는 꼭 뒤에서 망하던데"),
+         ("ask", "투자한 금융사가 어디임?"),
+         ("info", "이 작가 전작은 중반부터 시청률 떨어졌음")]),
 ]
 
 # SNS 댓글 닉네임·공통 댓글 재료 (매번 다른 사람, 다른 말투가 나오도록)
@@ -344,19 +586,23 @@ def make_code():
 
 
 def new_room(code, host_id):
+    quiz_deck = list(range(len(QUIZZES)))
+    random.shuffle(quiz_deck)
     return {
         "code": code, "host_id": host_id, "status": "lobby",
         "players": {}, "spectators": {},
         "prices": {k: START_PRICE for k in STOCKS},
         "history": {k: [START_PRICE] for k in STOCKS},
         "round": 0, "current": None, "upcoming": None, "order": [],
-        "timer_end": 0.0, "timer_started": False, "result": [], "mini_misses": 0, "deck": {},
+        "timer_end": 0.0, "result": [], "mini_misses": 0, "deck": {},
+        "quiz_deck": quiz_deck,   # 아직 안 나온 문제 번호
+        "quiz_id": None,          # 지금 모두가 풀고 있는 문제 번호
     }
 
 
 def new_player(name):
     return {"name": name, "cash": START_CASH, "holdings": {k: 0 for k in STOCKS},
-            "done": False, "quiz": None, "hints": []}
+            "done": False, "quiz": None, "hints": [], "truth_rounds": [], "benefits": []}
 
 
 def total_value(room, p):
@@ -452,7 +698,7 @@ def _reply_likes():
 
 
 def build_sns_thread(scn):
-    """SNS 한 건을 '게시글 + 댓글 4~6개'로 만든다. 댓글 구성·순서·닉네임·좋아요가 매번 달라진다."""
+    """SNS 한 건을 '게시글 + 댓글 3개'로 만든다. 댓글 구성·순서·닉네임·좋아요가 매번 달라진다."""
     pool = list(scn["replies"])
     pros = [r for r in pool if r[0] == "pro"]
     cons = [r for r in pool if r[0] == "con"]
@@ -486,20 +732,27 @@ def build_sns_thread(scn):
     }
 
 
-def _pick_scenario(room, kind):
-    """같은 종류의 소식이 한 바퀴 돌 때까지 겹치지 않게 뽑는다."""
+def _pick_scenario(room, kind, used_sectors):
+    """같은 종류의 소식이 한 바퀴(20개) 돌 때까지 겹치지 않게 뽑는다.
+    가능하면 이번 라운드의 다른 소식과 업종도 겹치지 않는 것을 고른다."""
     deck = room.setdefault("deck", {})
     if not deck.get(kind):
         pool = [i for i, s in enumerate(SCENARIOS) if s["kind"] == kind]
         random.shuffle(pool)
         deck[kind] = pool
-    return SCENARIOS[deck[kind].pop()]
+    cards = deck[kind]
+    for pos, idx in enumerate(cards):
+        if not used_sectors & set(SCENARIOS[idx]["effects"]):
+            return SCENARIOS[cards.pop(pos)]
+    return SCENARIOS[cards.pop()]
 
 
 def draw(room):
     selected = []
+    used_sectors = set()
     for kind in ("headline", "special", "sns"):
-        scn = dict(_pick_scenario(room, kind))
+        scn = dict(_pick_scenario(room, kind, used_sectors))
+        used_sectors |= set(scn["effects"])
         if kind == "sns":
             scn["thread"] = build_sns_thread(scn)
         selected.append(scn)
@@ -513,14 +766,14 @@ def draw(room):
 
 
 def start_round(room):
+    """라운드를 시작하면서 5분 타이머도 바로 작동시킨다."""
     room["round"] += 1
     room["current"] = room["upcoming"] or draw(room)
     room["upcoming"] = None
     for p in room["players"].values():
         p["done"] = False
         p["quiz"] = None
-    room["timer_end"] = 0.0
-    room["timer_started"] = False
+    room["timer_end"] = time.time() + ROUND_SECONDS
     room["status"] = "trading"
 
 
@@ -541,7 +794,7 @@ def resolve(room):
 
 def tick(room):
     with LOCK:
-        if room["status"] == "trading" and room.get("timer_started"):
+        if room["status"] == "trading":
             players = room["players"].values()
             all_done = bool(room["players"]) and all(p["done"] for p in players)
             if all_done or time.time() >= room["timer_end"]:
@@ -564,24 +817,53 @@ def add_hint(room, p):
     return True
 
 
-def make_quiz():
-    t = random.choice(["add", "sub", "mul"])
-    if t == "add":
-        a, b = random.randint(100, 999), random.randint(100, 999)
-        return {"q": f"{a} + {b} = ?", "a": a + b, "solved": None}
-    if t == "sub":
-        a = random.randint(300, 999)
-        b = random.randint(100, a - 1)
-        return {"q": f"{a} - {b} = ?", "a": a - b, "solved": None}
-    a, b = random.randint(12, 49), random.randint(3, 9)
-    return {"q": f"{a} × {b} = ?", "a": a * b, "solved": None}
+def apply_benefit(room, p, kind):
+    """베네핏을 지급하고 안내 문구를 돌려준다. 줄 수 없으면 None."""
+    next_round = room["round"] + 1
+    if kind == "stock":
+        k = random.choice(list(STOCKS))
+        p["holdings"][k] += BONUS_SHARES
+        msg = f"{STOCKS[k]['icon']} {STOCKS[k]['name']} 주식 {BONUS_SHARES}주를 받았어요!"
+    elif kind == "cash":
+        amount = random.randrange(BONUS_CASH_MIN, BONUS_CASH_MAX + 1, PRICE_STEP)
+        p["cash"] += amount
+        msg = f"💰 현금 {amount:,}원을 받았어요!"
+    elif kind == "hint":
+        if p["cash"] < HINT_PRICE or not add_hint(room, p):
+            return None
+        p["cash"] -= HINT_PRICE
+        cost = f" ({HINT_PRICE:,}원 사용)" if HINT_PRICE else ""
+        msg = f"💡 힌트권을 받았어요{cost}. 다음 라운드가 시작되면 힌트가 공개돼요."
+    elif kind == "truth":
+        if room["upcoming"] is None or next_round in p["truth_rounds"]:
+            return None
+        p["truth_rounds"].append(next_round)
+        msg = "🔍 진위 확인권을 받았어요. 다음 라운드 소식의 진짜/가짜가 공개돼요."
+    else:
+        return None
+    p["benefits"].append({"round": next_round, "text": msg})
+    return msg
+
+
+def random_benefit(room, p):
+    """미니게임 정답자에게 베네핏 하나를 랜덤으로 지급한다."""
+    for kind in random.sample(MINIGAME_BENEFITS, len(MINIGAME_BENEFITS)):
+        msg = apply_benefit(room, p, kind)
+        if msg:
+            return msg
+    return ""
 
 
 def start_minigame(room):
+    """모든 팀에게 같은 문제를 낸다. 한 번 나온 문제는 다시 나오지 않는다."""
+    if not room["quiz_deck"]:
+        return False
+    room["quiz_id"] = room["quiz_deck"].pop()
     for p in room["players"].values():
-        p["quiz"] = make_quiz()
+        p["quiz"] = {"choice": None, "solved": None, "benefit": ""}
     room["mini_misses"] = 0
     room["status"] = "minigame"
+    return True
 
 
 # ─────────────────────────────────────────────
@@ -649,9 +931,8 @@ def cb_next(room):
     with LOCK:
         if room["status"] != "result":
             return
-        if room["mini_misses"] >= MINIGAME_FORCE_AFTER or random.random() < MINIGAME_CHANCE:
-            start_minigame(room)
-        else:
+        want_game = room["mini_misses"] >= MINIGAME_FORCE_AFTER or random.random() < MINIGAME_CHANCE
+        if not (want_game and start_minigame(room)):
             room["mini_misses"] += 1
             start_round(room)
 
@@ -660,13 +941,6 @@ def cb_minigame(room):
     with LOCK:
         if room["status"] == "result":
             start_minigame(room)
-
-
-def cb_start_timer(room):
-    with LOCK:
-        if room["status"] == "trading" and not room.get("timer_started"):
-            room["timer_started"] = True
-            room["timer_end"] = time.time() + ROUND_SECONDS
 
 
 def cb_force_end(room):
@@ -683,10 +957,16 @@ def cb_end_minigame(room):
 
 def cb_grant(room):
     pid = st.session_state.get("grant_pid")
+    kind = st.session_state.get("grant_kind")
     with LOCK:
         p = room["players"].get(pid)
-        if p and room["status"] in ("result", "minigame") and add_hint(room, p):
-            st.toast(f"{p['name']} 팀에게 힌트권을 줬어요!", icon="🎟️")
+        if not p or room["status"] not in ("result", "minigame"):
+            return
+        msg = apply_benefit(room, p, kind)
+        if msg:
+            st.toast(f"{p['name']} 팀에게 '{BENEFITS[kind]}' 지급 완료!", icon="🎁")
+        else:
+            st.toast("지금은 줄 수 없어요 (이미 받았거나 현금이 부족해요).", icon="⛔")
 
 
 def cb_end_game(room):
@@ -701,7 +981,7 @@ def cb_end_game(room):
 def cb_trade(room, pid, k, side, custom_qty=None):
     with LOCK:
         p = room["players"].get(pid)
-        if room["status"] != "trading" or not room.get("timer_started") or not p or p["done"]:
+        if room["status"] != "trading" or time.time() >= room["timer_end"] or not p or p["done"]:
             st.toast("지금은 거래할 수 없어요.", icon="⛔")
             return
         price = room["prices"][k]
@@ -733,19 +1013,28 @@ def cb_trade(room, pid, k, side, custom_qty=None):
 def cb_done(room, pid):
     with LOCK:
         p = room["players"].get(pid)
-        if p and room["status"] == "trading" and room.get("timer_started"):
+        if p and room["status"] == "trading":
             p["done"] = True
 
 
-def cb_answer(room, pid):
-    ans = int(st.session_state.get("quiz_ans", 0))
+def cb_choose(room, pid, number):
     with LOCK:
         p = room["players"].get(pid)
         if room["status"] == "minigame" and p and p["quiz"] and p["quiz"]["solved"] is None:
-            p["quiz"]["solved"] = (ans == p["quiz"]["a"])
-            if p["quiz"]["solved"]:
-                add_hint(room, p)
-    st.session_state["quiz_ans"] = 0
+            p["quiz"]["choice"] = number
+
+
+def cb_answer(room, pid):
+    with LOCK:
+        p = room["players"].get(pid)
+        if room["status"] != "minigame" or not p or not p["quiz"]:
+            return
+        q = p["quiz"]
+        if q["solved"] is not None or q["choice"] is None:
+            return
+        q["solved"] = q["choice"] == QUIZZES[room["quiz_id"]]["answer"]
+        if q["solved"]:
+            q["benefit"] = random_benefit(room, p)
 
 
 # ─────────────────────────────────────────────
@@ -827,10 +1116,7 @@ def players_df(room, status, spectator_view=False):
             row["총 자산"] = fmt(total_value(room, p))
 
         if status == "trading":
-            if not room.get("timer_started"):
-                row["상태"] = "📖 소식 읽는 중"
-            else:
-                row["상태"] = "✅ 완료" if p["done"] else "⏳ 거래 중"
+            row["상태"] = "✅ 완료" if p["done"] else "⏳ 거래 중"
         elif status == "result":
             row["상태"] = "라운드 종료"
         elif status == "minigame":
@@ -851,9 +1137,18 @@ def players_df(room, status, spectator_view=False):
 def spectator_progress_df(room):
     return pd.DataFrame([
         {"참가 팀": player["name"],
-         "거래 상태": ("📖 소식 읽는 중" if not room.get("timer_started") else ("✅ 주식 사고팔기 완료" if player["done"] else "⏳ 거래 진행 중"))}
+         "거래 상태": "✅ 주식 사고팔기 완료" if player["done"] else "⏳ 거래 진행 중"}
         for player in room["players"].values()
     ])
+
+
+def show_quiz_question(room):
+    """진행자·관전자 화면에 지금 문제를 보여준다 (정답은 표시하지 않음)."""
+    quiz = QUIZZES[room["quiz_id"]]
+    with st.container(border=True):
+        st.markdown(f"#### ❓ {quiz['q']}")
+        for i, option in enumerate(quiz["options"], start=1):
+            st.write(f"{i}) {option}")
 
 
 def show_minigame_status_board(room):
@@ -869,8 +1164,39 @@ def show_minigame_status_board(room):
             st_text = "⭕ 정답 맞힘!"
         else:
             st_text = "❌ 오답"
-        rows.append({"참가 팀": p["name"], "퀴즈 상태": st_text})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        rows.append({"참가 팀": p["name"], "퀴즈 상태": st_text,
+                     "받은 베네핏": (q or {}).get("benefit") or "-"})
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def show_player_quiz(room, pid, me):
+    st.markdown("#### 🎲 미니게임")
+    q = me["quiz"]
+    if q is None:
+        st.info("이번 미니게임에는 참여하지 않았어요.")
+        return
+    quiz = QUIZZES[room["quiz_id"]]
+    answer = quiz["answer"]
+    st.markdown(f"### {quiz['q']}")
+
+    if q["solved"] is None:
+        st.caption("보기를 하나 누른 다음 '확인'을 눌러 주세요.")
+        for i, option in enumerate(quiz["options"], start=1):
+            st.button(
+                f"{i}) {option}", key=f"opt_{room['quiz_id']}_{i}",
+                type="primary" if q["choice"] == i else "secondary",
+                on_click=cb_choose, args=(room, pid, i), width="stretch",
+            )
+        st.button("✔️ 확인", key="quiz_submit", on_click=cb_answer, args=(room, pid),
+                  disabled=q["choice"] is None)
+    elif q["solved"]:
+        st.success(f"⭕ 정답이에요! ({answer}) {quiz['options'][answer - 1]})")
+        if q["benefit"]:
+            st.info(f"🎁 베네핏: {q['benefit']}")
+    else:
+        st.error("❌ 아쉽게도 오답이에요.")
+        st.write(f"내가 고른 답: {q['choice']}) {quiz['options'][q['choice'] - 1]}")
+        st.info(f"✅ 정답은 **{answer}) {quiz['options'][answer - 1]}** 입니다.")
 
 
 def show_player_holdings(room, player):
@@ -888,7 +1214,7 @@ def show_player_holdings(room, player):
             "현재 주가": fmt(price),
             "평가 금액": fmt(qty * price),
         })
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def show_result(room, show_verdicts=False, show_prob=True):
@@ -916,7 +1242,7 @@ def show_result(room, show_verdicts=False, show_prob=True):
                 "이유": "변동 없음",
             })
     st.markdown("#### 📊 이번 라운드 주가 결과")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
     verdicts = room.get("last_verdicts", [])
     if show_verdicts and verdicts:
@@ -928,7 +1254,7 @@ def show_result(room, show_verdicts=False, show_prob=True):
                 row["사실일 확률"] = f"{v['prob']}%"
             row["실제 진위 여부"] = "⭕ 사실 (진짜 뉴스)" if v["is_true"] else "❌ 거짓 (가짜/루머)"
             v_rows.append(row)
-        st.dataframe(pd.DataFrame(v_rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(v_rows), hide_index=True, width="stretch")
         st.caption("진위 판명 결과는 진행자와 관전자만 볼 수 있어요." if show_prob else "진위 판명 결과는 관전자와 진행자에게만 공개돼요.")
 
 
@@ -964,12 +1290,12 @@ def market(room, pid, tradable):
                     q_cols[1].button(
                         "매수하기", key=f"btn_buy_{k}",
                         on_click=cb_trade, args=(room, pid, k, "buy", None),
-                        disabled=not tradable, use_container_width=True
+                        disabled=not tradable, width="stretch"
                     )
                     q_cols[2].button(
                         "최대 매수", key=f"max_buy_{k}",
                         on_click=cb_trade, args=(room, pid, k, "buy", int(max_buy_qty)),
-                        disabled=(not tradable or max_buy_qty <= 0), use_container_width=True,
+                        disabled=(not tradable or max_buy_qty <= 0), width="stretch",
                         help=f"최대 {max_buy_qty}주 매수 가능"
                     )
                 else:
@@ -977,12 +1303,12 @@ def market(room, pid, tradable):
                     q_cols[1].button(
                         "매도하기", key=f"btn_sell_{k}",
                         on_click=cb_trade, args=(room, pid, k, "sell", None),
-                        disabled=(not tradable or p["holdings"][k] == 0), use_container_width=True
+                        disabled=(not tradable or p["holdings"][k] == 0), width="stretch"
                     )
                     q_cols[2].button(
                         "모두 매도", key=f"max_sell_{k}",
                         on_click=cb_trade, args=(room, pid, k, "sell", int(max_sell_qty)),
-                        disabled=(not tradable or max_sell_qty <= 0), use_container_width=True,
+                        disabled=(not tradable or max_sell_qty <= 0), width="stretch",
                         help=f"보유한 {max_sell_qty}주 전량 매도"
                     )
 
@@ -994,6 +1320,17 @@ def market(room, pid, tradable):
         render_stock_trade("sell")
 
 
+def show_benefits(room, p):
+    """방금 받은 베네핏 안내 (받은 직후와 다음 라운드 동안 표시)."""
+    target = room["round"] if room["status"] == "trading" else room["round"] + 1
+    texts = [b["text"] for b in p["benefits"] if b["round"] == target]
+    if texts:
+        with st.container(border=True):
+            st.markdown("**🎁 받은 베네핏**")
+            for text in texts:
+                st.write(text)
+
+
 def show_hints(room, p):
     if room["status"] != "trading":
         return
@@ -1003,6 +1340,17 @@ def show_hints(room, p):
             st.markdown("**🔎 이번 라운드 힌트**")
             for hint in hints:
                 st.write("💡 " + hint)
+
+
+def show_truth(room, p):
+    """진위 확인권이 있는 팀에게만 이번 라운드 소식의 진짜/가짜를 보여준다."""
+    if room["status"] != "trading" or room["round"] not in p["truth_rounds"]:
+        return
+    with st.container(border=True):
+        st.markdown("**🔍 이번 라운드 소식 진위 확인 (우리 팀만 보여요)**")
+        for v in room["current"]["verdicts"]:
+            result = "⭕ 사실" if v["is_true"] else "❌ 거짓"
+            st.write(f"{result} · {v['label']} · {v['title']}")
 
 
 def show_host_round_preview(room):
@@ -1020,7 +1368,7 @@ def show_host_round_preview(room):
                 "사실일 확률": f"{v['prob']}%",
                 "실제 결과 (진위)": "⭕ 사실 (진짜)" if v["is_true"] else "❌ 거짓 (가짜)",
             })
-        st.dataframe(pd.DataFrame(v_rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(v_rows), hide_index=True, width="stretch")
 
     if changes:
         st.markdown("#### 🔐 진행자 전용 · 이번 라운드 주가 변동 미리보기")
@@ -1036,7 +1384,7 @@ def show_host_round_preview(room):
                 "예상 변동 금액": f"{actual_diff:+,}원 (예상가 {expected_new:,}원)",
                 "변동 근거": reason,
             })
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         st.caption("이 정보는 진행자 화면에만 표시되며 참가자와 관전자에게는 공개되지 않습니다.")
 
 
@@ -1070,7 +1418,7 @@ def show_podium(ranking):
         st.markdown("#### 4위 이하")
         rows = [{"순위": f"{i}위", "팀": p["name"], "최종 현금": fmt(p["cash"])}
                 for i, p in enumerate(rest, start=4)]
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def host_panel(room):
@@ -1082,22 +1430,24 @@ def host_panel(room):
                   disabled=not room["players"])
         if not room["players"]:
             st.caption("참가자가 한 명 이상 들어와야 시작할 수 있어요.")
+        else:
+            st.caption(f"누르면 바로 {ROUND_SECONDS // 60}분 타이머가 시작돼요.")
     elif status == "result":
         c1, c2 = st.columns(2)
         c1.button("⏭️ 다음 라운드 진행", on_click=cb_next, args=(room,), type="primary")
-        c2.button("🎲 미니게임 실시", on_click=cb_minigame, args=(room,))
+        c2.button("🎲 미니게임 실시", on_click=cb_minigame, args=(room,), disabled=not room["quiz_deck"])
+        st.caption(f"남은 미니게임 문제: {len(room['quiz_deck'])}개")
     elif status == "minigame":
         st.button("⏭️ 미니게임 종료 · 다음 라운드 시작", on_click=cb_end_minigame, args=(room,), type="primary")
     elif status == "trading":
-        if not room.get("timer_started"):
-            st.button(f"⏱️ {ROUND_SECONDS // 60}분 타이머 시작", on_click=cb_start_timer, args=(room,), type="primary")
-            st.caption("신문을 다 읽은 뒤 누르면 참가자들의 거래가 열려요.")
         st.button("⏹️ 이번 라운드 종료 (결과 공개)", on_click=cb_force_end, args=(room,))
     if status in ("result", "minigame") and room["players"]:
-        c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
-        c1.selectbox("힌트권을 줄 팀", list(room["players"].keys()), key="grant_pid",
+        c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")
+        c1.selectbox("베네핏을 줄 팀", list(room["players"].keys()), key="grant_pid",
                      format_func=lambda x: room["players"][x]["name"])
-        c2.button("🎟️ 힌트권 주기", on_click=cb_grant, args=(room,))
+        c2.selectbox("줄 베네핏", list(BENEFITS.keys()), key="grant_kind",
+                     format_func=lambda x: BENEFITS[x])
+        c3.button("🎁 베네핏 주기", on_click=cb_grant, args=(room,))
     if status in ("trading", "result", "minigame"):
         st.button("🏁 게임 종료 (전량 매도 후 순위 발표)", on_click=cb_end_game, args=(room,))
 
@@ -1154,11 +1504,9 @@ def live():
     if room["round"] > 0 and status != "final":
         st.subheader(f"라운드 {room['round']}")
     if status == "trading":
-        if room.get("timer_started"):
-            remain = max(0, int(room["timer_end"] - time.time()))
-            st.progress(remain / ROUND_SECONDS, text=f"⏱️ 남은 시간 {remain // 60:02d}:{remain % 60:02d}")
-        else:
-            st.info("📖 소식을 읽는 중이에요. 진행자가 타이머를 시작하면 거래할 수 있어요.")
+        remain = max(0, int(room["timer_end"] - time.time()))
+        st.progress(min(1.0, remain / ROUND_SECONDS),
+                    text=f"⏱️ 남은 시간 {remain // 60:02d}:{remain % 60:02d}")
 
     # ── 대기방 ──
     if status == "lobby":
@@ -1194,9 +1542,10 @@ def live():
                     st.caption(f"거래 완료: {done} / {len(room['players'])}팀")
                     show_host_round_preview(room)
             if status in ("result", "minigame"):
-                show_result(room, show_verdicts=True, show_prob=(role == "host"))
                 if status == "minigame":
+                    show_quiz_question(room)
                     show_minigame_status_board(room)
+                show_result(room, show_verdicts=True, show_prob=(role == "host"))
             if role == "spectator" and status == "trading":
                 st.markdown("#### 👥 거래 진행 현황")
                 st.dataframe(spectator_progress_df(room), hide_index=True)
@@ -1211,30 +1560,20 @@ def live():
             st.metric("보유 현금", fmt(me["cash"]))
             show_player_holdings(room, me)
             st.metric("총 자산", fmt(total_value(room, me)))
+            show_benefits(room, me)
             show_hints(room, me)
+            show_truth(room, me)
             if status == "trading":
                 if me["done"]:
                     st.success("거래를 완료했어요. 다른 팀을 기다리는 중...")
-                started = bool(room.get("timer_started"))
-                market(room, pid, tradable=started and not me["done"])
+                market(room, pid, tradable=not me["done"])
                 st.button("✅ 주식 사고 팔기 완료", on_click=cb_done, args=(room, pid),
-                          type="primary", disabled=me["done"] or not started)
+                          type="primary", disabled=me["done"])
             else:
-                show_result(room, show_verdicts=False)
                 if status == "minigame":
-                    st.markdown("#### 🎲 미니게임")
-                    q = me["quiz"]
-                    if q is None:
-                        st.info("이번 미니게임에는 참여하지 않았어요.")
-                    elif q["solved"] is None:
-                        st.markdown(f"### {q['q']}")
-                        st.number_input("정답 입력", step=1, value=0, key="quiz_ans")
-                        st.button("제출", on_click=cb_answer, args=(room, pid), type="primary")
-                    elif q["solved"]:
-                        st.success("정답! 다음 라운드가 시작되면 힌트가 공개돼요.")
-                    else:
-                        st.error("아쉽게도 오답이에요.")
-                else:
+                    show_player_quiz(room, pid, me)
+                show_result(room, show_verdicts=False)
+                if status == "result":
                     st.caption("진행자가 다음 라운드를 시작할 때까지 기다려 주세요...")
         if role == "host":
             host_panel(room)
@@ -1265,7 +1604,7 @@ else:
             info_cols[0].markdown(f"**`{st.session_state.code}`**")
             info_cols[1].caption("접속 역할")
             info_cols[1].write({"host": "🎛️ 진행자", "player": "🙋 참가자", "spectator": "👀 관전자"}[st.session_state.role])
-            info_cols[3].button("나가기", on_click=cb_leave, use_container_width=True)
+            info_cols[3].button("나가기", on_click=cb_leave, width="stretch")
     else:
         if st.button("＋", key="room_menu_show", help="방 정보 펼치기"):
             st.session_state.room_menu_open = True
