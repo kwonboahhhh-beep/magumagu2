@@ -597,6 +597,7 @@ def new_room(code, host_id):
         "timer_end": 0.0, "result": [], "mini_misses": 0, "deck": {},
         "quiz_deck": quiz_deck,   # 아직 안 나온 문제 번호
         "quiz_id": None,          # 지금 모두가 풀고 있는 문제 번호
+        "benefit_bag": [],        # 이번 미니게임에서 아직 안 나간 베네핏
     }
 
 
@@ -846,10 +847,17 @@ def apply_benefit(room, p, kind):
 
 
 def random_benefit(room, p):
-    """미니게임 정답자에게 베네핏 하나를 랜덤으로 지급한다."""
-    for kind in random.sample(MINIGAME_BENEFITS, len(MINIGAME_BENEFITS)):
+    """미니게임 정답 팀마다 서로 다른 베네핏을 랜덤으로 지급한다.
+    베네핏 3종이 모두 한 번씩 나간 다음에야 같은 것이 다시 나온다."""
+    bag = room["benefit_bag"]
+    if not bag:
+        bag.extend(random.sample(MINIGAME_BENEFITS, len(MINIGAME_BENEFITS)))
+    # 남은 베네핏부터 시도하고, 지금 줄 수 없는 것이면 다른 것을 준다
+    for kind in bag + random.sample(MINIGAME_BENEFITS, len(MINIGAME_BENEFITS)):
         msg = apply_benefit(room, p, kind)
         if msg:
+            if kind in bag:
+                bag.remove(kind)
             return msg
     return ""
 
@@ -859,6 +867,7 @@ def start_minigame(room):
     if not room["quiz_deck"]:
         return False
     room["quiz_id"] = room["quiz_deck"].pop()
+    room["benefit_bag"] = []  # 문제마다 베네핏 3종을 새로 섞는다
     for p in room["players"].values():
         p["quiz"] = {"choice": None, "solved": None, "benefit": ""}
     room["mini_misses"] = 0
